@@ -11,3 +11,17 @@ Use the same 7,352 official training windows from 21 participants for both five-
 Use the same features and logistic regression settings in both comparisons. Fit the scaler on each fold's training windows. Save fold assignments and out-of-fold predictions, then report mean and standard deviation of fold macro-F1 and grouped scores by participant.
 
 Adjacent UCI HAR windows overlap by 50% (64 of 128 readings). Random splitting can therefore put shared readings on both sides of a split, as well as repeated observations from the same person. A difference between scores alone cannot distinguish these two effects. [UCI dataset description](https://doi.org/10.24432/C54S4K)
+
+## Planned gyroscope study
+
+Use identical participant-grouped development folds and validation windows for all three conditions. Summarize each available axis by its mean and standard deviation.
+
+| Condition | Training | Validation | Question |
+| --- | --- | --- | --- |
+| Both sensors | Accelerometer and gyroscope | Both sensors intact | How well does the full model perform? |
+| Gyroscope outage | Reuse the full model and its fitted scaler | Set all three gyro signals to zero before feature extraction | How does the trained model handle a device that returns zeros? |
+| Accelerometer only | Refit the scaler and model using only acceleration | Acceleration only | How well can a model designed for one sensor perform? |
+
+Keep accelerometer readings intact in every condition. Zeroing a gyro signal makes both its window mean and standard deviation zero before scaling. Inspect their intact distributions before interpreting any score change.
+
+Save validation predictions for each condition. Report macro-F1 and the paired difference from the full model on each fold. Keep the official test participants reserved throughout this study.
