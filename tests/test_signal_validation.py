@@ -30,3 +30,13 @@ class SignalValidationTests(unittest.TestCase):
                 np.savetxt(self.signals / "body_gyro_z_train.txt", values)
                 with self.assertRaisesRegex(ValueError, "Nonfinite values in train"):
                     load_split(self.root, "train")
+
+    def test_window_must_have_128_readings(self):
+        for width in (127, 129):
+            with self.subTest(width=width):
+                self.write_channels(width)
+                with self.assertRaisesRegex(ValueError, "Inconsistent dimensions in train"):
+                    load_split(self.root, "train")
+        self.write_channels(128)
+        signals, _, _ = load_split(self.root, "train")
+        self.assertEqual(signals.shape, (2, 128, 6))
