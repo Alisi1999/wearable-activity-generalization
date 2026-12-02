@@ -21,6 +21,25 @@ class SignalValidationTests(unittest.TestCase):
         for channel in CHANNELS:
             np.savetxt(self.signals / f"{channel}_train.txt", np.ones((2, width)))
 
+    def test_synthetic_channels_keep_window_time_channel_axis_order(self):
+        time = np.arange(128, dtype=np.float32)
+        expected = np.empty((2, 128, len(CHANNELS)), dtype=np.float32)
+        for channel_index, channel in enumerate(CHANNELS):
+            values = (
+                np.arange(2, dtype=np.float32)[:, None] * 1000
+                + time[None, :] * 10
+                + channel_index
+            )
+            expected[:, :, channel_index] = values
+            np.savetxt(self.signals / f"{channel}_train.txt", values)
+
+        signals, labels, subjects = load_split(self.root, "train")
+
+        self.assertEqual(signals.shape, (2, 128, 6))
+        np.testing.assert_array_equal(signals, expected)
+        np.testing.assert_array_equal(labels, [1, 2])
+        np.testing.assert_array_equal(subjects, [1, 2])
+
     def test_nonfinite_reading_is_rejected(self):
         self.write_channels()
         for invalid in (np.nan, np.inf, -np.inf):
