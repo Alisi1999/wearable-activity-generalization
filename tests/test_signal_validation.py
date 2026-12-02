@@ -1,10 +1,12 @@
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
 
 import numpy as np
 
-from inspect_data import CHANNELS, load_split
+from inspect_data import CHANNELS, inspect, load_split
 
 
 class SignalValidationTests(unittest.TestCase):
@@ -59,3 +61,45 @@ class SignalValidationTests(unittest.TestCase):
         self.write_channels(128)
         signals, _, _ = load_split(self.root, "train")
         self.assertEqual(signals.shape, (2, 128, 6))
+
+
+class ParticipantSeparationTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / "activity_labels.txt").write_text("1 WALKING\n2 SITTING\n")
+
+    def write_split(self, split, subjects):
+        folder = self.root / split
+        signals = folder / "Inertial Signals"
+        signals.mkdir(parents=True)
+        np.savetxt(folder / f"subject_{split}.txt", subjects, fmt="%d")
+        np.savetxt(folder / f"y_{split}.txt", [1, 2], fmt="%d")
+        for channel_index, channel in enumerate(CHANNELS):
+            np.savetxt(
+                signals / f"{channel}_{split}.txt",
+                np.full((2, 128), channel_index, dtype=np.float32),
+            )
+
+    def test_disjoint_official_style_splits_are_reported(self):
+        self.write_split("train", [1, 2])
+        self.write_split("test", [3, 4])
+        output = io.StringIO()
+
+        with contextlib.redirect_stdout(output):
+            inspect(self.root)
+
+        self.assertIn("train (2, 128, 6) participants: 2", output.getvalue())
+        self.assertIn("test (2, 128, 6) participants: 2", output.getvalue())
+        self.assertIn("Shared participant IDs: []", output.getvalue())
+
+    def test_shared_participant_is_rejected(self):
+        self.write_split("train", [1, 2])
+        self.write_split("test", [2, 3])
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(
+                ValueError, "Official splits contain shared participants"
+            ):
+                inspect(self.root)

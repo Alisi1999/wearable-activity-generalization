@@ -1,6 +1,21 @@
 # wearable-activity-generalization
 Evaluating wearable activity recognition on unseen participants using accelerometer and gyroscope data
 
+## Verified dataset split
+
+Running `python inspect_data.py "UCI HAR Dataset"` against the UCI HAR archive produced:
+
+```text
+Channels: total_acc_x, total_acc_y, total_acc_z, body_gyro_x, body_gyro_y, body_gyro_z
+train (7352, 128, 6) participants: 21
+Activities: WALKING, WALKING_UPSTAIRS, WALKING_DOWNSTAIRS, SITTING, STANDING, LAYING
+test (2947, 128, 6) participants: 9
+Activities: WALKING, WALKING_UPSTAIRS, WALKING_DOWNSTAIRS, SITTING, STANDING, LAYING
+Shared participant IDs: []
+```
+
+This structural inspection was verified on 2026-12-02. The official test participants remain reserved: they are not used to create folds, fit preprocessing, tune models, or select experiments.
+
 ## Planned validation
 
 Use the same 7,352 official training windows from 21 participants for both five-fold comparisons. Keep the nine official test participants reserved for final evaluation.
