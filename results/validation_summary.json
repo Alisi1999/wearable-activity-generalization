@@ -1,0 +1,34 @@
+{
+  "development_split": "official train only",
+  "features": "six channel means and six population standard deviations",
+  "model": "fold-local StandardScaler and LogisticRegression(max_iter=2000)",
+  "numpy_version": "2.3.5",
+  "participants": 21,
+  "schemes": {
+    "grouped": {
+      "fold_macro_f1": [
+        0.739145678659,
+        0.73846815326,
+        0.871575699034,
+        0.824912495232,
+        0.821980565237
+      ],
+      "mean_macro_f1": 0.799216518284,
+      "population_sd_macro_f1": 0.052370231487
+    },
+    "random": {
+      "fold_macro_f1": [
+        0.880804915497,
+        0.862268383404,
+        0.8596197038,
+        0.878488461851,
+        0.861749333454
+      ],
+      "mean_macro_f1": 0.868586159601,
+      "population_sd_macro_f1": 0.009103926658
+    }
+  },
+  "scikit_learn_version": "1.8.0",
+  "seed": 20261203,
+  "windows": 7352
+}
