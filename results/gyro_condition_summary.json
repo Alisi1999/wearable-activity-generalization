@@ -1,0 +1,45 @@
+{
+  "conditions": {
+    "accelerometer_only": {
+      "fold_macro_f1": [
+        0.750991568871,
+        0.750113231385,
+        0.899765544448,
+        0.817329714583,
+        0.799836098202
+      ],
+      "mean_macro_f1": 0.803607231498,
+      "population_sd_macro_f1": 0.054916236469
+    },
+    "full_sensors": {
+      "fold_macro_f1": [
+        0.739145678659,
+        0.73846815326,
+        0.871575699034,
+        0.824912495232,
+        0.821980565237
+      ],
+      "mean_macro_f1": 0.799216518284,
+      "population_sd_macro_f1": 0.052370231487
+    }
+  },
+  "development_split": "official train only",
+  "fold_scheme": "participant-grouped",
+  "folds": 5,
+  "model": "fresh fold-local StandardScaler and LogisticRegression(max_iter=2000) per condition",
+  "numpy_version": "2.3.5",
+  "paired_accelerometer_minus_full": {
+    "fold_macro_f1_delta": [
+      0.011845890212,
+      0.011645078125,
+      0.028189845414,
+      -0.007582780649,
+      -0.022144467035
+    ],
+    "mean_macro_f1_delta": 0.004390713214
+  },
+  "participants": 21,
+  "scikit_learn_version": "1.8.0",
+  "seed": 20261203,
+  "windows": 7352
+}
