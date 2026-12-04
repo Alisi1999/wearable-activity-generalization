@@ -8,10 +8,31 @@ import numpy as np
 import sklearn
 from sklearn.metrics import f1_score
 
-from features import window_features
+from features import window_features, zero_gyroscope
 from folds import DEFAULT_SEED, SCHEMES, make_fold_assignments
 from inspect_data import load_split
 from modeling import cross_validated_predictions
+
+SENSOR_CONDITIONS = ("full_sensors", "accelerometer_only")
+
+
+def features_for_condition(signals, condition):
+    """Extract features after applying the requested sensor transformation."""
+    if condition not in SENSOR_CONDITIONS:
+        raise ValueError(f"condition must be one of {SENSOR_CONDITIONS}")
+    if condition == "accelerometer_only":
+        signals = zero_gyroscope(signals)
+    return window_features(signals)
+
+
+def cross_validate_sensor_condition(
+    signals, labels, fold_assignments, condition, seed=DEFAULT_SEED
+):
+    """Fit fresh fold-local pipelines for one independently evaluated condition."""
+    features = features_for_condition(signals, condition)
+    return cross_validated_predictions(
+        features, labels, fold_assignments, seed=seed
+    )
 
 
 def write_predictions(path, records):
