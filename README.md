@@ -1,42 +1,145 @@
-# wearable-activity-generalization
-Evaluating wearable activity recognition on unseen participants using accelerometer and gyroscope data
+# Wearable activity generalization
 
-## Verified dataset split
+This project tests how a simple wearable activity classifier generalizes to people
+who were not used to fit it. It compares random-window validation with
+participant-grouped validation, then repeats the grouped experiment after removing
+all gyroscope information and refitting the complete model pipeline.
 
-Running `python inspect_data.py "UCI HAR Dataset"` against the UCI HAR archive produced:
+![Paired participant macro-F1 scores](results/participant_scores.svg)
 
-```text
-Channels: total_acc_x, total_acc_y, total_acc_z, body_gyro_x, body_gyro_y, body_gyro_z
-train (7352, 128, 6) participants: 21
-Activities: WALKING, WALKING_UPSTAIRS, WALKING_DOWNSTAIRS, SITTING, STANDING, LAYING
-test (2947, 128, 6) participants: 9
-Activities: WALKING, WALKING_UPSTAIRS, WALKING_DOWNSTAIRS, SITTING, STANDING, LAYING
-Shared participant IDs: []
+## Dataset and split policy
+
+The experiments use the [UCI Human Activity Recognition Using Smartphones
+dataset](https://doi.org/10.24432/C54S4K):
+
+> Reyes-Ortiz, J., Anguita, D., Ghio, A., Oneto, L., & Parra, X. (2013).
+> *Human Activity Recognition Using Smartphones* [Dataset]. UCI Machine
+> Learning Repository. https://doi.org/10.24432/C54S4K
+
+The dataset is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is not redistributed
+in this repository. Download `UCI HAR Dataset.zip` from the
+[official UCI page](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones)
+and extract it so the local path is `data/uci/UCI HAR Dataset`.
+
+The loader uses six inertial channels in this fixed order:
+
+1. `total_acc_x`, `total_acc_y`, `total_acc_z`
+2. `body_gyro_x`, `body_gyro_y`, `body_gyro_z`
+
+The verified official split contains 7,352 training windows from 21 participants
+and 2,947 test windows from nine different participants. Each window contains 128
+readings. The six activities are walking, walking upstairs, walking downstairs,
+sitting, standing, and laying.
+
+**All development results below use the official training split only.** The nine
+official test participants are reserved for a future, one-time final evaluation;
+they were not used to create folds, fit preprocessing, tune a model, select a
+sensor condition, or produce the reported scores.
+
+## Method
+
+- Features: each channel's window mean and population standard deviation (12
+  features).
+- Model: `StandardScaler` followed by logistic regression with `max_iter=2000`.
+- Leakage control: the scaler and classifier are fitted independently inside
+  every fold using that fold's training windows only.
+- Seed: `20261203`.
+- Validation: five stratified random-window folds and five stratified
+  participant-grouped folds.
+- Sensor comparison: the full-sensor and accelerometer-only conditions share the
+  exact same grouped fold assignments. For accelerometer-only models, all three
+  gyroscope signals are zeroed before feature extraction, and a fresh scaler and
+  classifier are fitted for every fold.
+- Metric: macro-F1, saved with every OOF prediction and fold assignment.
+
+Random-window folds can contain overlapping source readings and observations from
+the same participant on both sides of a fold because the UCI windows overlap by
+50%. Grouped validation prevents participant overlap and is the relevant estimate
+for the stated unseen-participant question.
+
+## Measured development results
+
+### Validation scheme
+
+| Training-only scheme | Mean fold macro-F1 | Population SD |
+| --- | ---: | ---: |
+| Random windows | 0.8686 | 0.0091 |
+| Participant-grouped | 0.7992 | 0.0524 |
+
+The random-window estimate is 0.0694 higher. This is consistent with leakage from
+participant identity and/or overlapping windows, but this experiment does not
+separate those two mechanisms.
+
+### Gyroscope ablation on identical grouped folds
+
+| Condition | Mean fold macro-F1 | Population SD |
+| --- | ---: | ---: |
+| Full sensors | 0.7992 | 0.0524 |
+| Accelerometer only, independently refitted | 0.8036 | 0.0549 |
+
+The paired accelerometer-minus-full fold differences were `+0.0118`, `+0.0116`,
+`+0.0282`, `-0.0076`, and `-0.0221`; their mean was `+0.0044`. Three folds
+improved and two worsened, so the result does not support a uniform advantage from
+removing the gyroscope.
+
+Across the 21 participant-level OOF scores, accelerometer-only improved 11
+participants and worsened 10. The equal-participant mean difference was `+0.0060`
+and the median was `+0.0007`. These descriptive participant summaries are not an
+inferential significance test.
+
+## Reproduce the results
+
+Python 3.12 was used for the committed run. From the repository root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+
+python -m unittest discover -s tests -v
+python run_validation.py "data/uci/UCI HAR Dataset" results
+python run_gyro_experiment.py "data/uci/UCI HAR Dataset" results
+python compute_participant_scores.py results
+python plot_participant_scores.py results
 ```
 
-This structural inspection was verified on 2026-12-02. The official test participants remain reserved: they are not used to create folds, fit preprocessing, tune models, or select experiments.
+To regenerate everything in a temporary directory and byte-compare it with all
+committed measured artifacts:
 
-## Planned validation
+```bash
+python reproduce_results.py "data/uci/UCI HAR Dataset"
+```
 
-Use the same 7,352 official training windows from 21 participants for both five-fold comparisons. Keep the nine official test participants reserved for final evaluation.
+The verification command fails if any prediction, assignment, score, summary, or
+plot differs. Expected outputs are:
 
-- **Random windows.** Shuffle windows with a fixed seed and stratify by activity. A participant can contribute windows to both training and validation.
-- **Grouped by participant.** Assign each participant to one validation fold. Fit each fold's model using only the other participants. This estimates performance on an unseen person.
+| Artifact | Contents |
+| --- | --- |
+| `results/oof_predictions.csv` | Random and grouped baseline OOF rows |
+| `results/fold_scores.csv` | Baseline fold macro-F1 values |
+| `results/validation_summary.json` | Baseline configuration and aggregate scores |
+| `results/gyro_condition_oof_predictions.csv` | Paired grouped OOF rows for both sensor conditions |
+| `results/gyro_condition_fold_scores.csv` | Paired fold scores and differences |
+| `results/gyro_condition_summary.json` | Sensor experiment configuration and aggregates |
+| `results/participant_scores.csv` | Paired participant macro-F1 values |
+| `results/participant_scores.svg` | Reproducible participant visualization |
 
-Use the same features and logistic regression settings in both comparisons. Fit the scaler on each fold's training windows. Save fold assignments and out-of-fold predictions, then report mean and standard deviation of fold macro-F1 and grouped scores by participant.
+## Limitations
 
-Adjacent UCI HAR windows overlap by 50% (64 of 128 readings). Random splitting can therefore put shared readings on both sides of a split, as well as repeated observations from the same person. A difference between scores alone cannot distinguish these two effects. [UCI dataset description](https://doi.org/10.24432/C54S4K)
-
-## Planned gyroscope study
-
-Use identical participant-grouped development folds and validation windows for all three conditions. Summarize each available axis by its mean and standard deviation.
-
-| Condition | Training | Validation | Question |
-| --- | --- | --- | --- |
-| Both sensors | Accelerometer and gyroscope | Both sensors intact | How well does the full model perform? |
-| Gyroscope outage | Reuse the full model and its fitted scaler | Set all three gyro signals to zero before feature extraction | How does the trained model handle a device that returns zeros? |
-| Accelerometer only | Refit the scaler and model using only acceleration | Acceleration only | How well can a model designed for one sensor perform? |
-
-Keep accelerometer readings intact in every condition. Zeroing a gyro signal makes both its window mean and standard deviation zero before scaling. Inspect their intact distributions before interpreting any score change.
-
-Save validation predictions for each condition. Report macro-F1 and the paired difference from the full model on each fold. Keep the official test participants reserved throughout this study.
+- This is a deliberately small linear baseline using only 12 summary features;
+  it does not represent the strongest possible HAR model.
+- Results come from one dataset, one predefined development split, one fold seed,
+  and 21 training participants. Fold estimates are dependent and based on few
+  participant groups.
+- No hyperparameter search, calibration analysis, confidence interval, or formal
+  paired significance test was performed.
+- The small mean gyroscope-ablation difference is mixed across folds and
+  participants and should not be presented as evidence that gyroscopes are
+  generally unhelpful.
+- Participant-level means weight people equally, while fold means weight folds
+  equally; neither is the reserved official-test estimate.
+- The official test participants remain untouched. Any later final evaluation
+  should be run once, after the analysis and model choices are frozen, and reported
+  separately from these development results.
