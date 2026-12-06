@@ -88,6 +88,19 @@ participants and worsened 10. The equal-participant mean difference was `+0.0060
 and the median was `+0.0007`. These descriptive participant summaries are not an
 inferential significance test.
 
+
+## Model comparison on unseen participants
+
+Five grouped folds per seed, using only the 21 development participants. Each entry is mean fold macro-F1. The forest uses 100 trees and the same 12 features as logistic regression. For the outage simulation the fitted logistic model receives zero gyroscope readings during validation.
+
+| Seed | Majority | Logistic | Forest | Logistic with gyro outage |
+|---|---:|---:|---:|---:|
+| 20261203 | 0.0535 | 0.7992 | 0.8277 | 0.7247 |
+| 20261204 | 0.0535 | 0.7992 | 0.8277 | 0.7247 |
+| 20261205 | 0.0535 | 0.7992 | 0.8277 | 0.7247 |
+
+The [class-level results](results/model_comparison.json) include one confusion matrix per model and seed (rows are actual activity IDs, columns are predictions). Repeated folds reuse the same people, so their spread describes sensitivity to the split. Regenerate with `python compare_models.py "data/uci/UCI HAR Dataset" > results/model_comparison.json`.
+
 ## Reproduce the results
 
 Python 3.12 was used for the committed run. From the repository root:
