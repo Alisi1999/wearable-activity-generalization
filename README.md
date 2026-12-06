@@ -96,10 +96,10 @@ Five grouped folds per seed, using only the 21 development participants. Each en
 | Seed | Majority | Logistic | Forest | Logistic with gyro outage |
 |---|---:|---:|---:|---:|
 | 20261203 | 0.0535 | 0.7992 | 0.8277 | 0.7247 |
-| 20261204 | 0.0535 | 0.7992 | 0.8277 | 0.7247 |
-| 20261205 | 0.0535 | 0.7992 | 0.8277 | 0.7247 |
+| 20261204 | 0.0535 | 0.8159 | 0.8373 | 0.7189 |
+| 20261205 | 0.0535 | 0.8252 | 0.8390 | 0.7645 |
 
-The [class-level results](results/model_comparison.json) include one confusion matrix per model and seed (rows are actual activity IDs, columns are predictions). Repeated folds reuse the same people, so their spread describes sensitivity to the split. Regenerate with `python compare_models.py "data/uci/UCI HAR Dataset" > results/model_comparison.json`.
+The [class-level results](results/model_comparison.json) include one confusion matrix per model and seed (rows are actual activity IDs, columns are predictions). The first seed uses the original stratified participant folds. The other two use shuffled GroupKFold because changing the stratified splitter seed produced identical assignments on this dataset. Each result also includes a 95% percentile bootstrap interval for the equal-participant mean F1, resampling 21 people with fixed out-of-fold predictions. It excludes training uncertainty. Repeated folds reuse the same people, so their spread describes sensitivity to the split. Regenerate with `python compare_models.py "data/uci/UCI HAR Dataset" > results/model_comparison.json`.
 
 ## Reproduce the results
 
