@@ -5,6 +5,8 @@ who were not used to fit it. It compares random-window validation with
 participant-grouped validation, then repeats the grouped experiment after removing
 all gyroscope information and refitting the complete model pipeline.
 
+Across 21 development participants, logistic regression scored **0.869 mean fold macro-F1** with random windows and **0.799** with entire participants held out. On those same grouped folds, a random forest scored **0.828**. Zeroing the gyroscope at validation time reduced the fitted logistic model’s score to **0.725**.
+
 ![Paired participant macro-F1 scores](results/participant_scores.svg)
 
 ## Dataset and split policy
@@ -141,13 +143,8 @@ plot differs. Expected outputs are:
 
 ## Limitations
 
-- This is a deliberately small linear baseline using only 12 summary features;
-  it does not represent the strongest possible HAR model.
-- Results come from one dataset, one predefined development split, one fold seed,
-  and 21 training participants. Fold estimates are dependent and based on few
-  participant groups.
-- No hyperparameter search, calibration analysis, confidence interval, or formal
-  paired significance test was performed.
+- The original split comparison used one configuration. The later comparison evaluated logistic regression and a random forest on three grouped fold configurations using the same 21 people and 12 window features.
+- The 95% bootstrap intervals describe variability in the equal-participant mean when resampling people with fixed out-of-fold predictions. They exclude uncertainty from retraining. The experiments used fixed model settings and did not assess calibration or paired significance.
 - The small mean gyroscope-ablation difference is mixed across folds and
   participants and should not be presented as evidence that gyroscopes are
   generally unhelpful.
