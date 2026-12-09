@@ -118,6 +118,7 @@ python run_validation.py "data/uci/UCI HAR Dataset" results
 python run_gyro_experiment.py "data/uci/UCI HAR Dataset" results
 python compute_participant_scores.py results
 python plot_participant_scores.py results
+python compare_models.py "data/uci/UCI HAR Dataset" > results/model_comparison.json
 ```
 
 To regenerate everything in a temporary directory and byte-compare it with all
@@ -140,6 +141,7 @@ plot differs. Expected outputs are:
 | `results/gyro_condition_summary.json` | Sensor experiment configuration and aggregates |
 | `results/participant_scores.csv` | Paired participant macro-F1 values |
 | `results/participant_scores.svg` | Reproducible participant visualization |
+| `results/model_comparison.json` | Scores, confusion matrices and participant bootstrap intervals for four conditions across three grouped splits |
 
 ## Limitations
 

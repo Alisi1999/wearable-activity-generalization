@@ -1,6 +1,9 @@
 """Regenerate training-only results and byte-compare committed artifacts."""
 import argparse
 import hashlib
+import json
+
+from compare_models import evaluate
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +18,7 @@ ARTIFACTS = (
     "gyro_condition_summary.json",
     "participant_scores.csv",
     "participant_scores.svg",
+    "model_comparison.json",
 )
 
 
@@ -73,22 +77,30 @@ def reproduce(dataset_directory, reference_directory):
         for command in commands:
             _run(command, project_directory)
 
-        print("Verified byte-identical artifacts:")
-        for name in ARTIFACTS:
-            expected = reference_directory / name
-            generated = generated_directory / name
-            if not expected.is_file():
-                raise FileNotFoundError(f"missing committed artifact: {expected}")
-            if not generated.is_file():
-                raise FileNotFoundError(f"missing generated artifact: {generated}")
-            expected_digest = _sha256(expected)
-            generated_digest = _sha256(generated)
-            if generated_digest != expected_digest:
-                raise RuntimeError(
-                    f"artifact mismatch for {name}: "
-                    f"expected {expected_digest}, generated {generated_digest}"
-                )
-            print(f"  {expected_digest}  {name}")
+        comparison = evaluate(dataset_directory)
+        (generated_directory / "model_comparison.json").write_text(
+            json.dumps(comparison, indent=2) + "\n", encoding="utf-8"
+        )
+        verify_artifacts(generated_directory, reference_directory)
+
+
+def verify_artifacts(generated_directory, reference_directory):
+    print("Verified byte-identical artifacts:")
+    for name in ARTIFACTS:
+        expected = reference_directory / name
+        generated = generated_directory / name
+        if not expected.is_file():
+            raise FileNotFoundError(f"missing committed artifact: {expected}")
+        if not generated.is_file():
+            raise FileNotFoundError(f"missing generated artifact: {generated}")
+        expected_digest = _sha256(expected)
+        generated_digest = _sha256(generated)
+        if generated_digest != expected_digest:
+            raise RuntimeError(
+                f"artifact mismatch for {name}: "
+                f"expected {expected_digest}, generated {generated_digest}"
+            )
+        print(f"  {expected_digest}  {name}")
 
 
 if __name__ == "__main__":
